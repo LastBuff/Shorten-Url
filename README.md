@@ -2,6 +2,8 @@
 
 A high-performance, lightweight URL shortener built with **Next.js (App Router)** and **TypeScript**, featuring **Bijective Base62 Encoding** and an in-memory **Sliding Window Rate Limiter**.
 
+Live Demo: https://shorten-url-ebon.vercel.app/
+
 ---
 
 ## Key Features
