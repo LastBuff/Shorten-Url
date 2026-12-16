@@ -1,24 +1,48 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 
-interface SecretResultProps {
-  result: {
-    shortUrl: string;
-    code: string;
-  };
+export interface ShortenResultData {
+  shortUrl: string;
+  code: string;
+  originalUrl?: string;
+  remainingRequests?: number;
 }
 
-export default function SecretResult({ result }: SecretResultProps) {
-  const [copied, setCopied] = useState(false);
-  const qrRef = useRef<HTMLDivElement>(null);
+interface ShortenResultProps {
+  result: ShortenResultData;
+}
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(result.shortUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+export default function ShortenResult({ result }: ShortenResultProps) {
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const qrRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopy = async () => {
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+    }
+
+    try {
+      await navigator.clipboard.writeText(result.shortUrl);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('error');
+    }
+
+    copyTimerRef.current = setTimeout(() => {
+      setCopyStatus('idle');
+      copyTimerRef.current = null;
+    }, 2000);
   };
 
   const handleDownloadQR = () => {
@@ -41,14 +65,20 @@ export default function SecretResult({ result }: SecretResultProps) {
         <div className="flex items-center gap-2">
           <input
             readOnly
+            aria-label="Shortened URL"
             value={result.shortUrl}
             className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-sm font-mono text-blue-400"
           />
           <button
+            type="button"
             onClick={handleCopy}
-            className="px-3 py-1 bg-slate-700 hover:bg-slate-600 text-xs rounded text-white transition min-w-[55px]"
+            className="px-3 py-1 bg-slate-700 hover:bg-slate-600 text-xs rounded text-white transition min-w-[75px]"
           >
-            {copied ? 'คัดลอกแล้ว' : 'Copy'}
+            {copyStatus === 'copied'
+              ? 'คัดลอกแล้ว'
+              : copyStatus === 'error'
+                ? 'คัดลอกไม่ได้'
+                : 'Copy'}
           </button>
         </div>
       </div>
@@ -72,15 +102,22 @@ export default function SecretResult({ result }: SecretResultProps) {
       </div>
 
       <div className="pt-2 flex justify-between items-center text-xs text-slate-400 border-t border-slate-700/60">
-        <span>รหัส: {result.code}</span>
-        <Link
-          href={`/${result.code}`}
+        <div className="flex items-center gap-3">
+          <span>รหัส: {result.code}</span>
+          {typeof result.remainingRequests === 'number' && (
+            <span className="text-slate-500">
+              เหลือโควต้า: {result.remainingRequests} ครั้ง/นาที
+            </span>
+          )}
+        </div>
+        <a
+          href={result.shortUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="text-blue-400 hover:text-blue-300 transition"
         >
           เปิดลิงก์ ↗
-        </Link>
+        </a>
       </div>
     </div>
   );

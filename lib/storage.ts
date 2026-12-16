@@ -1,3 +1,5 @@
+import { encodeBase62 } from '@/lib/base62';
+
 export interface UrlRecord {
   id: number;
   code: string;
@@ -5,23 +7,38 @@ export interface UrlRecord {
   createdAt: number;
 }
 
-let currentId = 100000;
-const codeMap = new Map<string, UrlRecord>();
+interface StorageState {
+  currentId: number;
+  codeMap: Map<string, UrlRecord>;
+}
+
+// เริ่มที่ 1,000,000,000 เพื่อให้ได้รหัส Base62 ความยาว 6 ตัวอักษรตั้งแต่รายการแรก
+const INITIAL_ID = 1_000_000_000;
+
+const globalForStorage = globalThis as typeof globalThis & {
+  __urlShortenerStorage?: StorageState;
+};
+
+const state: StorageState =
+  globalForStorage.__urlShortenerStorage ??
+  (globalForStorage.__urlShortenerStorage = {
+    currentId: INITIAL_ID,
+    codeMap: new Map<string, UrlRecord>(),
+  });
 
 export const db = {
-  createUrl: (originalUrl: string, code: string) => {
-    currentId++;
+  createUrl: (originalUrl: string): UrlRecord => {
+    const id = ++state.currentId;
+    const code = encodeBase62(id);
     const record: UrlRecord = {
-      id: currentId,
+      id,
       code,
       originalUrl,
       createdAt: Date.now(),
     };
-    codeMap.set(code, record);
+    state.codeMap.set(code, record);
     return record;
   },
 
-  getNextId: () => currentId + 1,
-
-  findByCode: (code: string) => codeMap.get(code) || null,
+  findByCode: (code: string): UrlRecord | null => state.codeMap.get(code) ?? null,
 };

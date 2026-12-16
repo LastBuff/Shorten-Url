@@ -47,19 +47,19 @@ Tracks request timestamps per IP address within a configurable sliding window:
 ### Installation & Run
 
 1. Clone the repository:
-   \`\`\`bash
+   ```bash
    git clone https://github.com/LastBuff/Shorten-Url.git
    cd Shorten-Url
-   \`\`\`
+   ```
 
 2. Install dependencies:
-   \`\`\`bash
+   ```bash
    npm install
-   \`\`\`
+   ```
 
 3. Start the development server:
-   \`\`\`bash
+   ```bash
    npm run dev
-   \`\`\`
+   ```
 
 4. Open [http://localhost:3000](http://localhost:3000) in your browser.

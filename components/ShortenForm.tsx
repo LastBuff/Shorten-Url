@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import type { ShortenResultData } from '@/components/ShortenResult';
 
 interface ShortenFormProps {
-  onSuccess: (data: { shortUrl: string; code: string }) => void;
+  onSuccess: (data: ShortenResultData) => void;
   onError: (msg: string) => void;
 }
 
@@ -22,13 +23,29 @@ export default function ShortenForm({ onSuccess, onError }: ShortenFormProps) {
         body: JSON.stringify({ url }),
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || data.error || 'เกิดข้อผิดพลาดในการย่อลิงก์');
+      let data: (Partial<ShortenResultData> & { message?: string; error?: string }) | null = null;
+      try {
+        data = await res.json();
+      } catch {
+        // กรณีเซิร์ฟเวอร์ตอบกลับไม่ใช่ JSON (เช่น 500/502 HTML)
       }
 
-      onSuccess(data);
+      if (!res.ok) {
+        throw new Error(
+          data?.message || data?.error || `เกิดข้อผิดพลาดในการย่อลิงก์ (รหัส ${res.status})`
+        );
+      }
+
+      if (!data?.shortUrl || !data?.code) {
+        throw new Error('ข้อมูลตอบกลับจากเซิร์ฟเวอร์ไม่สมบูรณ์');
+      }
+
+      onSuccess({
+        shortUrl: data.shortUrl,
+        code: data.code,
+        originalUrl: data.originalUrl,
+        remainingRequests: data.remainingRequests,
+      });
       setUrl('');
     } catch (err: unknown) {
       if (err instanceof Error) {

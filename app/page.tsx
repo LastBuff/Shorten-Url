@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import ShortenForm from '@/components/ShortenForm';
-import SecretResult from '@/components/SecretResult';
+import ShortenResult, { type ShortenResultData } from '@/components/ShortenResult';
 
 export default function HomePage() {
-  const [result, setResult] = useState<{ shortUrl: string; code: string } | null>(null);
+  const [result, setResult] = useState<ShortenResultData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -37,7 +37,7 @@ export default function HomePage() {
           </div>
         )}
 
-        {result && <SecretResult result={result} />}
+        {result && <ShortenResult key={result.code} result={result} />}
       </div>
     </main>
   );
